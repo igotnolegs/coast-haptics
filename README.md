@@ -27,10 +27,10 @@ Trackball-style cursor inertia for macOS trackpads with Steam Deck–style hapti
 
 ### From Releases
 
-1. Download **`Coast.dmg`** from [Releases](https://github.com/igotnolegs/coast-haptics/releases).
-2. Open the DMG and drag **Coast** into **Applications**.
+1. Download **`CoastHaptics.dmg`** from [Releases](https://github.com/igotnolegs/coast-haptics/releases).
+2. Open the DMG and drag **CoastHaptics** into **Applications**.
 3. Launch **Coast** from Applications (if macOS blocks an unsigned/self-signed download, open **System Settings → Privacy & Security** and click **Open Anyway**).
-4. Grant both **Input Monitoring** and **Accessibility** permissions when prompted, then relaunch Coast.
+4. Grant both **Input Monitoring** and **Accessibility** permissions when prompted, then relaunch CoastHaptics.
 
 ### Build from Source
 
