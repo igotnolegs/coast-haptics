@@ -44,6 +44,8 @@ final class Engine {
     private var prevDragSampleTime = 0.0
     private var scrollBucket = 0.0
     private var prevScrollTime = 0.0
+    private var scrollSpeedPxPerSec = 0.0
+    private var lastInertialScrollTime = 0.0
 
     private func locked<T>(_ body: () -> T) -> T { lock.lock(); defer { lock.unlock() }; return body() }
     var isCoasting: Bool { locked { coasting } }
@@ -108,18 +110,22 @@ final class Engine {
     /// Multitouch frame thread: flips state, brakes active coasts, and fires catch thud.
     func contactFrame(fingers: Int) {
         let down = fingers > 0
+        let now = Clock.now()
         let was: Bool = locked {
-            mtLastFrame = Clock.now()   // heartbeat: proves contact detection is still alive
+            mtLastFrame = now   // heartbeat: proves contact detection is still alive
             let w = fingersDown
             fingersDown = down
             return w
         }
         if down && !was {
             let brakeSpeed: Double = locked {
-                let s = coasting ? coastSpeedPxPerSec : 0.0
+                let cursorSpeed = coasting ? coastSpeedPxPerSec : 0.0
+                let scrollSpeed = (now - lastInertialScrollTime < 0.06) ? scrollSpeedPxPerSec : 0.0
                 coastSpeedPxPerSec = 0.0
+                scrollSpeedPxPerSec = 0.0
+                lastInertialScrollTime = 0.0
                 scrollBucket = 0.0
-                return s
+                return max(cursorSpeed, scrollSpeed)
             }
             cancel.set()
             resetStroke.set()
@@ -223,6 +229,14 @@ final class Engine {
             prevScrollTime = now
 
             let speed = dist / dt
+            if !fingersDown {
+                scrollSpeedPxPerSec = speed
+                lastInertialScrollTime = now
+            } else {
+                scrollSpeedPxPerSec = 0.0
+                lastInertialScrollTime = 0.0
+            }
+
             // Slightly wider spacing than cursor glide so high-DPI scroll inertia feels like a notched wheel
             let stepPx = settings.hapticCurve.effectiveStep(settings.hapticStepPx * 0.75, speedPxPerSec: speed)
 
