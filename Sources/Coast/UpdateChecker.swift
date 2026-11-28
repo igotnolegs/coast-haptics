@@ -1,5 +1,8 @@
 import Foundation
 
+/// Checks GitHub for a newer Coast Haptics release shortly after launch and then about once a day.
+/// When it finds one it calls `found` on the main thread; the menu then offers it. Nothing is
+/// downloaded or installed: the item opens the release page.
 final class UpdateChecker {
     private static let latest = URL(string: "https://api.github.com/repos/igotnolegs/coast-haptics/releases/latest")!
     private let found: (_ version: String, _ page: URL) -> Void
@@ -16,7 +19,7 @@ final class UpdateChecker {
     }
 
     private func check() {
-        guard appVersion != "dev" else { return }
+        guard appVersion != "dev" else { return }   // unbundled development runs have no version
         var request = URLRequest(url: Self.latest, timeoutInterval: 30)
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         URLSession.shared.dataTask(with: request) { [weak self] data, _, error in
@@ -27,6 +30,7 @@ final class UpdateChecker {
                 if let error { log("update check failed: \(error.localizedDescription)") }
                 return
             }
+            // Releases are tagged "v<version>" or "CoastHaptics<version>" (e.g. v2.0).
             let version = String(tag.drop { !$0.isNumber })
             log("update check: latest \(tag), running \(appVersion)")
             if Self.isNewer(version, than: appVersion) {
@@ -35,6 +39,7 @@ final class UpdateChecker {
         }.resume()
     }
 
+    /// Compares dotted version numbers: 2.1 > 2.0.9, 2.0 == 2.0.0.
     static func isNewer(_ a: String, than b: String) -> Bool {
         let x = a.split(separator: ".").map { Int($0) ?? 0 }, y = b.split(separator: ".").map { Int($0) ?? 0 }
         for i in 0..<max(x.count, y.count) {
