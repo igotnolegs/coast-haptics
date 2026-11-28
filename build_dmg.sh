@@ -27,7 +27,7 @@ mkdir -p "$TOOLS"
 BINS=()
 for ARCH in arm64 x86_64; do
   TRIPLE="${ARCH}-apple-macosx12.0"
-  if swift build -c release --triple "$TRIPLE" --product "$APP"; then
+  if swift build -c release --triple "$TRIPLE" --product "Coast"; then
     cp "$(swift build -c release --triple "$TRIPLE" --show-bin-path)/$APP" "$TOOLS/$APP-$ARCH"
     BINS+=("$TOOLS/$APP-$ARCH")
   elif [ "$ARCH" = arm64 ]; then
