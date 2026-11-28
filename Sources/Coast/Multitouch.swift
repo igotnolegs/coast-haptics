@@ -137,16 +137,19 @@ final class Multitouch {
         }
     }
 
-    /// Fires a soft low-frequency thud when catching a spinning cursor with a finger.
+    /// Fires a weighted low-frequency thud when catching a spinning cursor with a finger.
+    /// Uses a perceptual floor + power boost so low haptic strength settings still feel solid.
     func brakeThud(speedPxPerSec: Double) {
         guard Settings.shared.haptics else { return }
         let norm = Float(min(max(speedPxPerSec / 3000.0, 0.0), 1.0))
-        guard norm > 0.08 else { return }
-        let master = Float(Settings.shared.hapticStrength)
-        let level = min(1.0, max(0.0, (0.35 + norm * 0.55) * master))
+        guard norm > 0.06 else { return }
+
+        let master = Float(max(Settings.shared.hapticStrength, 0.0))
+        let boostedMaster = max(0.38, pow(master, 0.45))
+        let level = min(1.0, max(0.32, (0.50 + norm * 0.50) * boostedMaster))
 
         hapticQueue.async { [weak self] in
-            self?.fire(tones: [(115.0, 0.85), (230.0, 0.15)], durationMS: 5.5, level: level)
+            self?.fire(tones: [(95.0, 0.88), (190.0, 0.12)], durationMS: 6.5, level: level)
         }
     }
 
@@ -161,6 +164,34 @@ final class Multitouch {
         let level = min(1.0, max(0.0, 0.55 * master))
         hapticQueue.async { [weak self] in
             self?.fire(tones: [(205.0, 0.72), (492.0, 0.28)], durationMS: 3.8, level: level)
+        }
+    }
+
+    /// Fires a 3-tick decelerating burst illustrating the selected DetentCurve.
+    func previewCurve() {
+        guard Settings.shared.haptics else { return }
+        let now = Clock.now()
+        guard now - lastPreviewTime >= 0.12 else { return }
+        lastPreviewTime = now
+
+        let curve = Settings.shared.hapticCurve
+        let master = Float(Settings.shared.hapticStrength)
+        let baseStep = Settings.shared.hapticStepPx
+
+        // Simulate 3 decelerating flick speeds (3200 -> 1500 -> 450 px/s) scaled by curve spacing
+        let speeds = [3200.0, 1500.0, 450.0]
+        var delay = 0.0
+        for (i, speed) in speeds.enumerated() {
+            if i > 0 {
+                let effStep = curve.effectiveStep(baseStep, speedPxPerSec: speed)
+                delay += min(max((effStep / speed) * 2.2, 0.025), 0.14)
+            }
+            let norm = Float(min(max(speed / 3500.0, 0.0), 1.0))
+            let baseHz = Double(155.0 + norm * 95.0)
+            let level = min(1.0, max(0.0, (0.32 + norm * 0.50) * master))
+            hapticQueue.asyncAfter(deadline: .now() + delay) { [weak self] in
+                self?.fire(tones: [(baseHz, 0.72), (baseHz * 2.4, 0.28)], durationMS: 3.8, level: level)
+            }
         }
     }
 

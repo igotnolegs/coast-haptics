@@ -7,7 +7,8 @@ import AppKit
 //     launcher and the glide.
 //
 // The app sends one line per change on the engine's stdin: "enabled 0|1", "haptics 0|1",
-// "hapticstrength <x>", "hapticstep <x>", "previewhaptic", "friction <x>", "minspeed <x>".
+// "hapticstrength <x>", "hapticstep <x>", "hapticcurve <name>", "previewhaptic", "previewcurve",
+// "friction <x>", "minspeed <x>".
 
 /// Engine process entry point. Never returns.
 func runEngineProcess() -> Never {
@@ -32,7 +33,9 @@ func runEngineProcess() -> Never {
                 case "haptics":        Settings.shared.haptics = (value == "1")
                 case "hapticstrength": if let v = Double(value) { Settings.shared.hapticStrength = v }
                 case "hapticstep":     if let v = Double(value) { Settings.shared.hapticStepPx = v }
+                case "hapticcurve":    if let c = DetentCurve(rawValue: value) { Settings.shared.hapticCurve = c }
                 case "previewhaptic":  Engine.shared.multitouch.preview()
+                case "previewcurve":   Engine.shared.multitouch.previewCurve()
                 case "friction":       if let v = Double(value) { Settings.shared.friction = v }
                 case "minspeed":       if let v = Double(value) { Settings.shared.minLaunchSpeed = v }
                 default: break
@@ -113,6 +116,7 @@ final class EngineHost {
         send("haptics \(s.haptics ? 1 : 0)")
         send("hapticstrength \(s.hapticStrength)")
         send("hapticstep \(s.hapticStepPx)")
+        send("hapticcurve \(s.hapticCurve.rawValue)")
         send("friction \(s.friction)")
         send("minspeed \(s.minLaunchSpeed)")
     }
@@ -120,6 +124,11 @@ final class EngineHost {
     /// Triggers a single sample detent tick on the trackpad while adjusting haptic sliders.
     func previewHaptic() {
         send("previewhaptic")
+    }
+
+    /// Triggers a 3-tick decelerating preview burst demonstrating the active detent curve.
+    func previewCurve() {
+        send("previewcurve")
     }
 
     private func send(_ line: String) {

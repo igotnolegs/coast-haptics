@@ -1,10 +1,11 @@
 import AppKit
 
-/// The menu bar icon and its menu: Enabled, Glide, Flick sensitivity, Trackball haptics, Quit.
+/// The menu bar icon and its menu: Enabled, Glide, Flick sensitivity, Haptics submenu, Quit.
 final class MenuBar: NSObject {
     private let engine: EngineHost
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let enabledItem = NSMenuItem(title: "Enabled", action: #selector(toggleEnabled), keyEquivalent: "")
+    private let hapticsMenuRoot = NSMenuItem(title: "Haptics", action: nil, keyEquivalent: "")
     private let hapticsItem = NSMenuItem(title: "Trackball haptics", action: #selector(toggleHaptics), keyEquivalent: "")
     private let updateItem = NSMenuItem(title: "", action: #selector(openUpdate), keyEquivalent: "")
     private var updateURL: URL?
@@ -12,6 +13,7 @@ final class MenuBar: NSObject {
     private var sensitivity: SliderRow!
     private var hapticStrength: SliderRow!
     private var hapticSpacing: SliderRow!
+    private var curveItems: [DetentCurve: NSMenuItem] = [:]
 
     // Menu bar glyph: a monochrome SF Symbol drawn as a TEMPLATE image, so the system tints it like
     // every other menu bar icon.
@@ -54,8 +56,14 @@ final class MenuBar: NSObject {
         }
 
         menu.addItem(.separator())
+
+        // Dedicated Haptics submenu
+        let hapticsSubmenu = NSMenu(title: "Haptics")
+        hapticsSubmenu.autoenablesItems = false
+
         hapticsItem.target = self
-        menu.addItem(hapticsItem)
+        hapticsSubmenu.addItem(hapticsItem)
+        hapticsSubmenu.addItem(.separator())
 
         hapticStrength = SliderRow(title: "Haptic strength", low: "Light", high: "Strong",
                                    value: Settings.slider(hapticStrength: settings.hapticStrength)) { [weak self] t in
@@ -80,8 +88,24 @@ final class MenuBar: NSObject {
         for row in [hapticStrength!, hapticSpacing!] {
             let item = NSMenuItem()
             item.view = row
-            menu.addItem(item)
+            hapticsSubmenu.addItem(item)
         }
+
+        hapticsSubmenu.addItem(.separator())
+        let curveHeader = NSMenuItem(title: "Detent curve", action: nil, keyEquivalent: "")
+        curveHeader.isEnabled = false
+        hapticsSubmenu.addItem(curveHeader)
+
+        for curve in DetentCurve.allCases {
+            let item = NSMenuItem(title: curve.title, action: #selector(selectCurve(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = curve
+            curveItems[curve] = item
+            hapticsSubmenu.addItem(item)
+        }
+
+        hapticsMenuRoot.submenu = hapticsSubmenu
+        menu.addItem(hapticsMenuRoot)
 
         menu.addItem(.separator())
         let quit = NSMenuItem(title: "Quit", action: #selector(quit), keyEquivalent: "q")
@@ -120,6 +144,14 @@ final class MenuBar: NSObject {
         refresh()
     }
 
+    @objc private func selectCurve(_ sender: NSMenuItem) {
+        guard let curve = sender.representedObject as? DetentCurve else { return }
+        Settings.shared.hapticCurve = curve
+        engine.sendSettings()
+        if Settings.shared.haptics { engine.previewCurve() }
+        refresh()
+    }
+
     @objc private func quit() {
         engine.stop()
         NSApp.terminate(nil)
@@ -130,10 +162,15 @@ final class MenuBar: NSObject {
         let on = Settings.shared.enabled
         let hapticsOn = on && Settings.shared.haptics
         enabledItem.state = on ? .on : .off
+        hapticsMenuRoot.isEnabled = on
         hapticsItem.state = Settings.shared.haptics ? .on : .off
         hapticsItem.isEnabled = on
         hapticStrength?.isEnabled = hapticsOn
         hapticSpacing?.isEnabled = hapticsOn
+        for (curve, item) in curveItems {
+            item.state = (Settings.shared.hapticCurve == curve) ? .on : .off
+            item.isEnabled = hapticsOn
+        }
         statusItem.button?.alphaValue = on ? 1.0 : 0.35
     }
 

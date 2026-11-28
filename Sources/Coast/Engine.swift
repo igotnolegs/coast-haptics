@@ -115,16 +115,16 @@ final class Engine {
             return w
         }
         if down && !was {
-                    let brakeSpeed: Double = locked {
-                        let s = coasting ? coastSpeedPxPerSec : 0.0
-                        coastSpeedPxPerSec = 0.0
-                        scrollBucket = 0.0
-                        return s
-                    }
-                    cancel.set()
-                    resetStroke.set()
-                    if brakeSpeed > 0 { multitouch.brakeThud(speedPxPerSec: brakeSpeed) }
-                } else if was && !down {
+            let brakeSpeed: Double = locked {
+                let s = coasting ? coastSpeedPxPerSec : 0.0
+                coastSpeedPxPerSec = 0.0
+                scrollBucket = 0.0
+                return s
+            }
+            cancel.set()
+            resetStroke.set()
+            if brakeSpeed > 0 { multitouch.brakeThud(speedPxPerSec: brakeSpeed) }
+        } else if was && !down {
             locked {
                 dragBucket = 0.0
                 prevDragSampleTime = 0.0
@@ -136,7 +136,7 @@ final class Engine {
     fileprivate func tapEvent(_ type: CGEventType, _ event: CGEvent) {
         switch type {
         case .scrollWheel:
-                    recordScroll(event)
+            recordScroll(event)
         case .tapDisabledByTimeout, .tapDisabledByUserInput:
             // macOS disabled the tap: a callback timeout or (commonly) sleep/wake. Re-arm it so Coast
             // recovers without a restart, unless Coast was switched off.
@@ -202,41 +202,43 @@ final class Engine {
             log("sleep/wake gap detected -> cleared motion buffer, cancelled coast")
         }
     }
+
     private func recordScroll(_ event: CGEvent) {
-            // Ignore mouse-wheel hardware clicks (non-continuous); only pulse on trackpad/Magic Mouse smooth scroll
-            guard event.getIntegerValueField(.scrollWheelEventIsContinuous) != 0 else { return }
+        // Ignore mouse-wheel hardware clicks (non-continuous); only pulse on trackpad/Magic Mouse smooth scroll
+        guard event.getIntegerValueField(.scrollWheelEventIsContinuous) != 0 else { return }
 
-            let dy = event.getDoubleValueField(.scrollWheelEventPointDeltaAxis1)
-            let dx = event.getDoubleValueField(.scrollWheelEventPointDeltaAxis2)
-            let dist = hypot(dx, dy)
-            guard dist > 0 else { return }
+        let dy = event.getDoubleValueField(.scrollWheelEventPointDeltaAxis1)
+        let dx = event.getDoubleValueField(.scrollWheelEventPointDeltaAxis2)
+        let dist = hypot(dx, dy)
+        guard dist > 0 else { return }
 
-            let now = Clock.now()
+        let now = Clock.now()
+
+        let tickParams: (speed: Double, gain: Float)? = locked {
+            // Reset bucket if scrolling paused for more than 120 ms
+            if prevScrollTime > 0 && now - prevScrollTime > 0.12 {
+                scrollBucket = 0.0
+            }
+            let dt = prevScrollTime > 0 ? max(now - prevScrollTime, 1e-4) : Tune.frameDT
+            prevScrollTime = now
+
+            let speed = dist / dt
             // Slightly wider spacing than cursor glide so high-DPI scroll inertia feels like a notched wheel
-            let stepPx = settings.hapticStepPx * 0.75
+            let stepPx = settings.hapticCurve.effectiveStep(settings.hapticStepPx * 0.75, speedPxPerSec: speed)
 
-            let tickParams: (speed: Double, gain: Float)? = locked {
-                // Reset bucket if scrolling paused for more than 120 ms
-                if prevScrollTime > 0 && now - prevScrollTime > 0.12 {
-                    scrollBucket = 0.0
-                }
-                let dt = prevScrollTime > 0 ? max(now - prevScrollTime, 1e-4) : Tune.frameDT
-                prevScrollTime = now
+            scrollBucket += dist
+            guard scrollBucket >= stepPx else { return nil }
+            scrollBucket.formTruncatingRemainder(dividingBy: stepPx)
 
-                scrollBucket += dist
-                guard scrollBucket >= stepPx else { return nil }
-                scrollBucket.formTruncatingRemainder(dividingBy: stepPx)
-
-                let speed = dist / dt
-                // Softer gain while fingers are touching; full crispness during native scroll inertia
-                let gain: Float = fingersDown ? 0.65 : 0.90
-                return (speed, gain)
-            }
-
-            if let tickParams {
-                multitouch.tick(speedPxPerSec: tickParams.speed, gain: tickParams.gain)
-            }
+            // Softer gain while fingers are touching; full crispness during native scroll inertia
+            let gain: Float = fingersDown ? 0.65 : 0.90
+            return (speed, gain)
         }
+
+        if let tickParams {
+            multitouch.tick(speedPxPerSec: tickParams.speed, gain: tickParams.gain)
+        }
+    }
 
     // MARK: Launching
 
@@ -361,7 +363,7 @@ final class Engine {
             locked { coastSpeedPxPerSec = speedPxPerSec }
 
             detentBucket += stepDist
-            let stepPx = settings.hapticStepPx
+            let stepPx = settings.hapticCurve.effectiveStep(settings.hapticStepPx, speedPxPerSec: speedPxPerSec)
             if detentBucket >= stepPx {
                 detentBucket.formTruncatingRemainder(dividingBy: stepPx)
                 multitouch.tick(speedPxPerSec: speedPxPerSec)

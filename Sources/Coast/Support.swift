@@ -79,6 +79,37 @@ final class Signal {
     }
 }
 
+// MARK: - Detent curve
+
+enum DetentCurve: String, CaseIterable {
+    case linear = "linear"
+    case momentum = "momentum"
+    case fineTail = "fine_tail"
+
+    var title: String {
+        switch self {
+        case .linear:   return "Linear (Crisp)"
+        case .momentum: return "Momentum (Weighted)"
+        case .fineTail: return "Fine Tail (Progressive)"
+        }
+    }
+
+    /// Returns effective detent pixel spacing for the current speed (px/sec).
+    func effectiveStep(_ baseStep: Double, speedPxPerSec: Double) -> Double {
+        let norm = min(max(speedPxPerSec / 3500.0, 0.0), 1.0)
+        switch self {
+        case .linear:
+            return baseStep
+        case .momentum:
+            // Wider spacing at high flick speeds, tighter ratcheting as it slows down
+            return baseStep * (1.0 + norm * 1.15)
+        case .fineTail:
+            // Smooth fast glide with dense micro-ticks right before stopping
+            return baseStep * (0.65 + (norm * norm) * 1.65)
+        }
+    }
+}
+
 // MARK: - Settings
 
 final class Settings {
@@ -107,6 +138,7 @@ final class Settings {
     private var _haptics = true
     private var _hapticStrength = 1.0
     private var _hapticStepPx = Tune.hapticStepPx
+    private var _hapticCurve: DetentCurve = .linear
     private var _friction = Settings.friction(slider: 0.60)
     private var _minLaunchSpeed = Settings.minLaunchSpeed(slider: 0.70)
 
@@ -114,6 +146,7 @@ final class Settings {
     var haptics: Bool { get { read { _haptics } } set { write { _haptics = newValue } } }
     var hapticStrength: Double { get { read { _hapticStrength } } set { write { _hapticStrength = newValue } } }
     var hapticStepPx: Double { get { read { _hapticStepPx } } set { write { _hapticStepPx = newValue } } }
+    var hapticCurve: DetentCurve { get { read { _hapticCurve } } set { write { _hapticCurve = newValue } } }
     var friction: Double { get { read { _friction } } set { write { _friction = newValue } } }
     var minLaunchSpeed: Double { get { read { _minLaunchSpeed } } set { write { _minLaunchSpeed = newValue } } }
 
@@ -129,6 +162,7 @@ final class Settings {
             if let v = dict["haptics"] as? Bool { _haptics = v }
             if let v = (dict["haptic_strength"] as? NSNumber)?.doubleValue { _hapticStrength = v }
             if let v = (dict["haptic_step_px"] as? NSNumber)?.doubleValue { _hapticStepPx = v }
+            if let raw = dict["haptic_curve"] as? String, let curve = DetentCurve(rawValue: raw) { _hapticCurve = curve }
             if let v = (dict["friction"] as? NSNumber)?.doubleValue { _friction = v }
             if let v = (dict["min_launch_speed"] as? NSNumber)?.doubleValue { _minLaunchSpeed = v }
             lock.unlock()
@@ -144,6 +178,7 @@ final class Settings {
                 "haptics": _haptics,
                 "haptic_strength": _hapticStrength,
                 "haptic_step_px": _hapticStepPx,
+                "haptic_curve": _hapticCurve.rawValue,
                 "friction": _friction,
                 "min_launch_speed": _minLaunchSpeed
             ]
