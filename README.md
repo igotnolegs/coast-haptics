@@ -43,9 +43,8 @@ cd coast-haptics
 # 1. Generate the local self-signed code-signing certificate (includes -legacy for OpenSSL 3)
 ./make_cert.sh
 
-# 2. Build and sign Coast.app + Coast.dmg
+# 2. Build and sign CoastHaptics.app + CoastHaptics.dmg
 ./build_dmg.sh
 
-# 3. Install to /Applications
-rm -rf /Applications/Coast.app
-cp -R dist/Coast.app /Applications/Coast.app
+# 3. Install (or update) in /Applications
+ditto dist/CoastHaptics.app /Applications/CoastHaptics.app
