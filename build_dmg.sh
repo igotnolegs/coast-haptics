@@ -28,7 +28,7 @@ BINS=()
 for ARCH in arm64 x86_64; do
   TRIPLE="${ARCH}-apple-macosx12.0"
   if swift build -c release --triple "$TRIPLE" --product "Coast"; then
-    cp "$(swift build -c release --triple "$TRIPLE" --show-bin-path)/$APP" "$TOOLS/$APP-$ARCH"
+    cp "$(swift build -c release --triple "$TRIPLE" --show-bin-path)/Coast" "$TOOLS/$APP-$ARCH"
     BINS+=("$TOOLS/$APP-$ARCH")
   elif [ "$ARCH" = arm64 ]; then
     echo "ERROR: Apple Silicon build failed"; exit 1
@@ -37,7 +37,7 @@ for ARCH in arm64 x86_64; do
   fi
 done
 
-echo "==> Generating ${APP}.icns"
+echo "==> Generating Coast.icns"
 xcrun swiftc -O Tools/make_icon.swift -o "$TOOLS/make_icon"
 xcrun swiftc -O Tools/set_icon.swift -o "$TOOLS/set_icon"
 "$TOOLS/make_icon" "$(pwd)"
@@ -46,7 +46,7 @@ echo "==> Assembling ${APP}.app"
 CONTENTS="dist/${APP}.app/Contents"
 mkdir -p "$CONTENTS/MacOS" "$CONTENTS/Resources"
 lipo -create "${BINS[@]}" -output "$CONTENTS/MacOS/$APP"
-cp "${APP}.icns" "$CONTENTS/Resources/${APP}.icns"
+cp "Coast.icns" "$CONTENTS/Resources/Coast.icns"
 cat > "$CONTENTS/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -87,7 +87,7 @@ SIZE_MB=$(( $(du -sm dmg_staging | cut -f1) + 20 ))
 hdiutil create -volname "$APP" -srcfolder dmg_staging -fs HFS+ \
   -format UDRW -size "${SIZE_MB}m" -ov "${APP}_rw.dmg" >/dev/null
 hdiutil attach "${APP}_rw.dmg" -mountpoint "$VOL" -nobrowse >/dev/null
-"$TOOLS/set_icon" "${APP}.icns" "$VOL"
+"$TOOLS/set_icon" "Coast.icns" "$VOL"
 hdiutil detach "$VOL" >/dev/null 2>&1 || hdiutil detach "$VOL" -force >/dev/null
 
 echo "==> Compressing to ${APP}.dmg"
@@ -95,7 +95,7 @@ hdiutil convert "${APP}_rw.dmg" -format UDZO -o "${APP}.dmg" -ov >/dev/null
 rm -f "${APP}_rw.dmg"
 
 echo "==> Applying icon to the ${APP}.dmg file"
-"$TOOLS/set_icon" "${APP}.icns" "${APP}.dmg"
+"$TOOLS/set_icon" "Coast.icns" "${APP}.dmg"
 
 rm -rf dmg_staging
 echo "==> Done: $(pwd)/${APP}.dmg"
