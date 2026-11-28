@@ -28,7 +28,7 @@ enum Tune {
     static let hapticMinInterval = 0.009   // minimum seconds between ticks
 }
 
-let appName = "Coast"
+let appName = "CoastHaptics"
 let appVersion = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "dev"
 
 // MARK: - Clocks
@@ -46,7 +46,7 @@ enum Clock {
 // MARK: - Debug log
 
 let debugLogging = ProcessInfo.processInfo.environment["COAST_DEBUG"].map { !$0.isEmpty } ?? false
-private let logPath = NSHomeDirectory() + "/.coast.log"
+private let logPath = NSHomeDirectory() + "/.coast-haptics.log"
 private let logLock = NSLock()
 private let logTimeFormat: DateFormatter = { let f = DateFormatter(); f.dateFormat = "HH:mm:ss"; return f }()
 
@@ -100,7 +100,7 @@ final class Settings {
     static func hapticStepPx(slider t: Double) -> Double { 85.0 - 67.0 * min(max(t, 0), 1) }
     static func slider(hapticStepPx px: Double) -> Double { min(max((85.0 - px) / 67.0, 0), 1) }
 
-    private let path = NSHomeDirectory() + "/.coast.json"
+    private let path = NSHomeDirectory() + "/.coast-haptics.json"
     private let legacyPaths = [NSHomeDirectory() + "/.trackball_inertia.json"]
     private let lock = NSLock()
     private var _enabled = true
@@ -158,7 +158,7 @@ final class Settings {
 private var instanceLockFD: Int32 = -1
 
 func acquireSingleInstanceLock() -> Bool {
-    let fd = open(NSHomeDirectory() + "/.coast.lock", O_WRONLY | O_CREAT, 0o644)
+    let fd = open(NSHomeDirectory() + "/.coast-haptics.lock", O_WRONLY | O_CREAT, 0o644)
     guard fd >= 0 else { return true }
     if flock(fd, LOCK_EX | LOCK_NB) != 0 { close(fd); return false }
     instanceLockFD = fd

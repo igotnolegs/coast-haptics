@@ -1,7 +1,7 @@
 import Foundation
 
 final class UpdateChecker {
-    private static let latest = URL(string: "https://api.github.com/repos/seastwood/coast/releases/latest")!
+    private static let latest = URL(string: "https://api.github.com/repos/igotnolegs/coast-haptics/releases/latest")!
     private let found: (_ version: String, _ page: URL) -> Void
     private var timer: Timer?
 

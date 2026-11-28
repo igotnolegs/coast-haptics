@@ -39,7 +39,7 @@ final class Multitouch {
     private var devices: [UnsafeMutableRawPointer] = []   // touched only on the main thread
     private var actuators: [UnsafeMutableRawPointer] = [] // guarded by actuatorLock
     private let actuatorLock = NSLock()
-    private let hapticQueue = DispatchQueue(label: "com.eastwoodseth.coast.haptics", qos: .userInteractive)
+    private let hapticQueue = DispatchQueue(label: "com.igotnolegs.coast-haptics.haptics", qos: .userInteractive)
     private var lastTickTime = 0.0
     private var lastPreviewTime = 0.0
 

@@ -6,12 +6,12 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-APP="Coast"
-BUNDLE_ID="com.eastwoodseth.coast"
+APP="CoastHaptics"
+BUNDLE_ID="com.igotnolegs.coast-haptics"
 VERSION="$(tr -d '[:space:]' < VERSION)"   # single source of truth for the menu header and Info.plist
 [ -n "$VERSION" ] || { echo "ERROR: VERSION is empty"; exit 1; }
-SIGN_IDENTITY="Coast Self-Signed"
-KEYCHAIN="coast-codesign.keychain"
+SIGN_IDENTITY="CoastHaptics Self-Signed"
+KEYCHAIN="coast-haptics-codesign.keychain"
 KC_PASS="coast"
 VOL="/Volumes/${APP}"
 TOOLS=".build/tools"
