@@ -23,7 +23,7 @@ enum Tune {
     static let captureMinDelta = 1.0    // px/frame: delta motion below this never reads as "captured"
     static let capturePosRatio = 0.25   // captured = on-screen motion under this fraction of the delta motion
     static let syntheticTag: Int64 = 0x7242B411  // stamped on our own posted moves so the tap ignores them
-    static let hapticStepPx = 42.0         // default cursor distance per detent click during coast
+    static let hapticStepPx = 180.0         // default cursor distance per detent click during coast
     static let hapticDragGain: Float = 0.45 // softer impulse while finger is on the glass
     static let hapticMinInterval = 0.009   // minimum seconds between ticks
 }
@@ -128,8 +128,8 @@ final class Settings {
     static func slider(hapticStrength s: Double) -> Double { min(max((s - 0.15) / 1.20, 0), 1) }
 
     // Detent spacing: 85 px (Coarse) down to 18 px (Fine).
-    static func hapticStepPx(slider t: Double) -> Double { 85.0 - 67.0 * min(max(t, 0), 1) }
-    static func slider(hapticStepPx px: Double) -> Double { min(max((85.0 - px) / 67.0, 0), 1) }
+    static func hapticStepPx(slider t: Double) -> Double { 200.0 - 182.0 * min(max(t, 0), 1) }
+    static func slider(hapticStepPx px: Double) -> Double { min(max((200.0 - px) / 182.0, 0), 1) }
 
     private let path = NSHomeDirectory() + "/.coast-haptics.json"
     private let legacyPaths = [NSHomeDirectory() + "/.trackball_inertia.json"]
@@ -138,7 +138,7 @@ final class Settings {
     private var _haptics = true
     private var _hapticStrength = 1.0
     private var _hapticStepPx = Tune.hapticStepPx
-    private var _hapticCurve: DetentCurve = .linear
+    private var _hapticCurve: DetentCurve = .momentum
     private var _friction = Settings.friction(slider: 0.60)
     private var _minLaunchSpeed = Settings.minLaunchSpeed(slider: 0.70)
 
