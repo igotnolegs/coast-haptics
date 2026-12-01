@@ -33,3 +33,25 @@ Coast Haptics requires two macOS privacy permissions to observe trackpad movemen
 ### Gatekeeper Warning on First Launch
 
 Because the release DMG is self-signed rather than notarized with a paid Apple Developer ID, macOS may block it on first launch. Right-click **CoastHaptics.app** in `/Applications`, choose **Open**, and confirm **Open** in the dialog (or click **Open Anyway** under **System Settings > Privacy & Security**).
+
+## Building from Source
+
+Requires macOS with Xcode or the Xcode Command Line Tools (`xcode-select --install`) and a Mac with a Force Touch / Taptic Engine trackpad.
+
+### Quick Build & Run
+
+```bash
+git clone [https://github.com/igotnolegs/coast-haptics.git](https://github.com/igotnolegs/coast-haptics.git)
+cd coast-haptics
+swift build -c release
+.build/release/Coast
+
+# 1. Generate a local self-signed code-signing identity (one-time setup)
+./make_cert.sh
+
+# 2. Build CoastHaptics.app and package CoastHaptics.dmg
+./build_dmg.sh
+
+# 3. Install to /Applications and launch
+ditto dist/CoastHaptics.app /Applications/CoastHaptics.app
+open /Applications/CoastHaptics.app
