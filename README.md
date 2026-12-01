@@ -17,3 +17,19 @@ Coast Haptics extends [seastwood/coast](https://github.com/seastwood/coast) with
 ### Configuration
 
 All preferences are persisted locally in `~/.coast-haptics.json` and survive app restarts and updates.
+
+## Troubleshooting
+
+### Cursor Coasting or Haptics Not Working
+
+Coast Haptics requires two macOS privacy permissions to observe trackpad movement and post inertial cursor events:
+
+1. Open **System Settings > Privacy & Security > Input Monitoring** and make sure **CoastHaptics** is enabled.
+2. Open **System Settings > Privacy & Security > Accessibility** and make sure **CoastHaptics** is enabled.
+3. Quit and reopen **CoastHaptics** after granting permissions.
+
+**Upgrading from an older release?** If macOS stopped recognizing your permissions after an update, select **CoastHaptics** in both **Input Monitoring** and **Accessibility**, click the **`-`** button to remove it, and add it back from `/Applications/CoastHaptics.app` using **`+`** (toggling the switch off and on alone does not refresh the app signature).
+
+### Gatekeeper Warning on First Launch
+
+Because the release DMG is self-signed rather than notarized with a paid Apple Developer ID, macOS may block it on first launch. Right-click **CoastHaptics.app** in `/Applications`, choose **Open**, and confirm **Open** in the dialog (or click **Open Anyway** under **System Settings > Privacy & Security**).
