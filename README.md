@@ -1,5 +1,7 @@
 ## Trackpad Haptics
 
+> **Note:** Trackpad haptics from this fork have been merged upstream into [seastwood/coast](https://github.com/seastwood/coast) starting in **v2.1** (with additional presets, smooth push clicks, and edge bumps). You can download the official release directly from [seastwood/coast/releases](https://github.com/seastwood/coast/releases), or continue using this fork if you prefer its standalone defaults.
+
 Coast Haptics extends [seastwood/coast](https://github.com/seastwood/coast) with native Taptic Engine feedback via macOS's `MultitouchSupport` actuator APIs, giving your trackpad the mechanical feel of a weighted trackball.
 
 ### Features
